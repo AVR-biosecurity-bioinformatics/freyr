@@ -56,7 +56,8 @@ pp_params_list <-
 samplesheet_df <- 
     readr::read_csv(samplesheet, show_col_types = F, skip_empty_rows = TRUE, na = c("", "NA", " ")) %>%
     dplyr::select(!tidyselect::starts_with("...")) %>% # remove any blank columns that have been named "...X"
-    dplyr::filter(dplyr::if_any(tidyselect::everything(), ~ !is.na(.))) # remove completely blank lines
+    dplyr::filter(dplyr::if_any(tidyselect::everything(), ~ !is.na(.))) %>% # remove completely blank lines
+    dplyr::select(dplyr::where(~ any(!is.na(.)))) # Remove completely empty columns
 
 # read in primer parameters tibble
 primer_params_df <- 
@@ -268,28 +269,37 @@ if (paired == "true") {
     stop(paste0(ppe, "'paired' = '", paired, "' but must be 'true' or 'false'."))
 }
 
-### remove empty read files from samplesheet
-if ( paired == "true" ){
-    # remove files with size 0
-    er_temp <- 
-        samplesheet_df_rp %>%
-        dplyr::mutate(
-            sizeF = file.info(fwd)$size,
-            sizeR = file.info(rev)$size
-        ) 
-    
-    samplesheet_df_er <- er_temp %>% dplyr::filter(sizeF > 0, sizeR > 0) %>%  dplyr::select(-sizeF, -sizeR)
-} else {
-    # remove files with size 0
-    samplesheet_df_er <- 
-        samplesheet_df_rp %>%
-        dplyr::mutate(
-            sizeS = file.info(single)$size
-        ) %>%
-        dplyr::filter(sizeS) %>%
-        dplyr::select(-sizeS)
+# Check whether a FASTQ contains at least one read
+has_reads <- function(path) {
+  con <- if (grepl("\\.gz$", path, ignore.case = TRUE)) {
+    gzfile(path, "rt")
+  } else {
+    file(path, "rt")
+  }
 
-    samplesheet_df_er <- er_temp %>% dplyr::filter(sizeS > 0) %>%  dplyr::select(-sizeS)
+  on.exit(close(con), add = TRUE)
+
+  length(readLines(con, n = 1, warn = FALSE)) > 0
+}
+
+# Remove empty read files from samplesheet
+if (paired == "true") {
+
+  samplesheet_df_er <-
+    samplesheet_df_rp %>%
+    dplyr::filter(
+      vapply(fwd, has_reads, logical(1)),
+      vapply(rev, has_reads, logical(1))
+    )
+
+} else {
+
+  samplesheet_df_er <-
+    samplesheet_df_rp %>%
+    dplyr::filter(
+      vapply(single, has_reads, logical(1))
+    )
+
 }
 
 if (nrow(samplesheet_df_er) == 0){

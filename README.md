@@ -27,9 +27,9 @@ This pipeline is being developed by [Agriculture Victoria Research](https://agri
 
 `freyr` is designed for analysing amplicon-based metabarcoding data where sequencing libraries were prepared without fragmentation. Currently short-read (eg. Illumina, MGI) paired- and single-end data are best supported, but long-read Nanopore data is supported in a very experimental state. 
 
-This pipeline currently requires the use of `nextflow` version `23.05.0-edge` on a Linux AMD64/x86-64 system, and one of the following container managers: [`docker`](https://www.docker.com/), [`apptainer`](https://apptainer.org/), [`singularity`](https://sylabs.io/singularity/), [`podman`](https://podman.io/) or [`shifter`](https://docs.nersc.gov/development/containers/shifter/).  
+This pipeline currently requires the use of `nextflow` version `>26.10` on a Linux AMD64/x86-64 system, and one of the following container managers: [`conda`](https://www.anaconda.com/download) [`docker`](https://www.docker.com/), [`apptainer`](https://apptainer.org/), [`singularity`](https://sylabs.io/singularity/), [`podman`](https://podman.io/) or [`shifter`](https://docs.nersc.gov/development/containers/shifter/).  
 
-### Quick start
+### Quick start (using AgVic BASC)
 
 Install a [self-install `nextflow` package](https://www.nextflow.io/docs/latest/install.html#self-install) and then run the following:
 
@@ -41,14 +41,11 @@ git clone https://github.com/AVR-biosecurity-bioinformatics/freyr $analysis_dir
 
 cd $analysis_dir
 
-# set nextflow version
-export NXF_VER=23.05.0-edge 
-
 # run pipeline
 nextflow run . \
     --samplesheet my_samplesheet.csv \
     --primer_params my_primer_params.csv \
-    -profile shifter    
+    -profile basc_slurm
 ```
 
 To get a list of allowed parameters/commands while in your analysis directory, run:
